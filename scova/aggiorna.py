@@ -108,7 +108,7 @@ def esegui(cfg, log=print):
 
     # ---- Sisal: 1 richiesta per le prime 5 competizioni (limite OddsPapi) ----
     catalogo = catalogo_mercati(api, log) if budget_ok(2) else (_leggi_json(FILE_CATALOGO, {}))
-    con_bet365 = [i for i, c in per_id.items() if c.get("apify")]
+    con_bet365 = [i for i, c in per_id.items() if c.get("apify") and c.get("apify") != "cerca"]
     senza = [i for i in per_id if i not in con_bet365]
     ordine = con_bet365 + senza
     principali, extra = ordine[:5], ordine[5:]
@@ -199,9 +199,20 @@ def esegui(cfg, log=print):
                 if not (ore_al_via <= seconda_ore and eta > 4 and ritmo_ok):
                     continue
             try:
-                cal = cal365.get(slug) or {}
-                partite365 = cal.get("partite") or []
-                m = apify_bet365.abbina(partite365, p)
+                if slug == "cerca":
+                    if spesa + apify_bet365.COSTO_ELENCO + apify_bet365.COSTO_PARTITA > limite_ap:
+                        break
+                    trovate = apify_bet365.cerca(token_apify, p)
+                    spesa += apify_bet365.COSTO_ELENCO
+                    m = apify_bet365.abbina(trovate, p)
+                    if m is None:
+                        log(f"  bet365: non trovata {p['nome']}")
+                        continue
+                    partite365 = None
+                else:
+                    cal = cal365.get(slug) or {}
+                    partite365 = cal.get("partite") or []
+                    m = apify_bet365.abbina(partite365, p)
                 if m is None:
                     if spesa + apify_bet365.COSTO_ELENCO > limite_ap:
                         break

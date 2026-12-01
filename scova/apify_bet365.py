@@ -60,6 +60,21 @@ def elenco_partite(token, slug="italy-serie-a"):
     return d.get("matches") or []
 
 
+def cerca(token, partita):
+    """Cerca la partita su bet365 per nome delle squadre (per le competizioni
+    che il servizio non elenca, es. Coppa Italia)."""
+    casa, ospite = (partita["nome"].split(" - ", 1) + [""])[:2]
+    parole = []
+    for squadra in (casa, ospite):
+        t = sorted(_token_squadra(squadra), key=len, reverse=True)
+        if t:
+            parole.append(t[0])
+    if not parole:
+        return []
+    d = _get("search", token, q=" ".join(parole), sport="soccer")
+    return d.get("results") or []
+
+
 def abbina(partite_bet365, partita):
     """Trova la partita bet365 corrispondente a una partita OddsPapi
     (stesso orario d'inizio e almeno una squadra in comune)."""

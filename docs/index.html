@@ -146,7 +146,7 @@
 
   <section id="s-part" hidden>
     <div id="tab-part"></div>
-    <div class="legenda">Sisal viene letto a ogni aggiornamento (alle 7, 10, 13, 16, 19 e 22). bet365 viene letto quando mancano meno di 24 ore alla partita, e di nuovo nelle ultime 3 ore se il credito del mese lo permette. La Coppa Italia non ha bet365 automatico: usa <b>Controlla a mano</b>.</div>
+    <div class="legenda">Sisal viene letto a ogni aggiornamento (alle 7, 10, 13, 16, 19 e 22). bet365 viene letto quando mancano meno di 24 ore alla partita, e di nuovo nelle ultime 3 ore se il credito del mese lo permette.</div>
   </section>
 
   <section id="s-arb" hidden>
@@ -343,7 +343,7 @@ function disegnaPart(){
   for (const p of P){
     const r = rif.filter(x=>x.id.startsWith(p.id+"|"));
     const letto = r.find(x=>x.bet365_letto)?.bet365_letto;
-    const b = !p.apify ? '<span class="book">non disponibile (usa Controlla a mano)</span>'
+    const b = !p.apify ? '<span class="book">non disponibile</span>'
             : letto ? `<span class="su">✓</span> <span class="book">letto ${quando(letto)}</span>` : '<span class="book">arriva nelle 24 ore prima</span>';
     h += `<tr><td>${quando(p.inizio)}</td><td class="book">${esc(p.competizione)}</td><td>${esc(p.nome)}</td><td class="num">${r.length||'<span class="book">non ancora</span>'}</td><td>${b}</td></tr>`;
   }

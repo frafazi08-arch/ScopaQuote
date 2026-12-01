@@ -37,6 +37,18 @@ def main():
                         ("TELEGRAM_TOKEN", "telegram_token"), ("TELEGRAM_CHAT_ID", "telegram_chat")):
         if os.environ.get(env, "").strip():
             cfg[chiave] = os.environ[env].strip()
+    # segreti salvati nel progetto, cifrati con la chiave OddsPapi (i segreti di GitHub hanno la precedenza)
+    p_segreti = os.path.join(QUI, "segreti.cifrati.json")
+    if os.path.exists(p_segreti) and os.environ.get("ODDSPAPI_KEY", "").strip():
+        from scova import cifra as _c
+        try:
+            seg = _c.decifra(_leggi(p_segreti), "segreti|" + os.environ["ODDSPAPI_KEY"].strip())
+            cfg.setdefault("telegram_token", seg.get("telegram_token", ""))
+            cfg.setdefault("telegram_chat", seg.get("telegram_chat", ""))
+            if not os.environ.get("SITE_PASSWORD", "").strip() and seg.get("site_password"):
+                os.environ["SITE_PASSWORD"] = seg["site_password"]
+        except ValueError:
+            print("segreti.cifrati.json: impossibile decifrarlo (chiave OddsPapi cambiata?)")
     password = os.environ.get("SITE_PASSWORD", "").strip()          # protegge cio' che si vede sul sito
     chiave_stato = ("stato|" + os.environ.get("ODDSPAPI_KEY", "").strip()) if password else ""
     # i file interni (storico, avvisi, cache) usano una chiave fissa: cambiare la password non li azzera

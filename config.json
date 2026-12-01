@@ -1,73 +1,46 @@
 {
   "api_key": "INCOLLA_QUI_LA_TUA_CHIAVE_ODDSPAPI",
   "intervallo_minuti": 180,
-  "giorni_avanti": 4,
   "porta_web": 8765,
   "competizioni": [
     {
       "nome": "Serie A",
-      "paese": "Italy",
-      "id": 23
+      "id": 23,
+      "apify": "italy-serie-a"
+    },
+    {
+      "nome": "Coppa Italia",
+      "id": 328,
+      "apify": null
+    },
+    {
+      "nome": "Champions League",
+      "id": 7,
+      "apify": "uefa-champions-league"
+    },
+    {
+      "nome": "Europa League",
+      "id": 679,
+      "apify": "uefa-europa-league"
     },
     {
       "nome": "Premier League",
-      "paese": "England",
-      "id": null,
-      "attiva": false
+      "id": 17,
+      "apify": "england-premier-league"
     },
     {
       "nome": "LaLiga",
-      "paese": "Spain",
-      "id": null,
-      "attiva": false
-    },
-    {
-      "nome": "Bundesliga",
-      "paese": "Germany",
-      "id": null,
-      "attiva": false
-    },
-    {
-      "nome": "Ligue 1",
-      "paese": "France",
-      "id": null,
-      "attiva": false
-    },
-    {
-      "nome": "UEFA Champions League",
-      "paese": "International Clubs",
-      "id": null,
-      "attiva": false
-    },
-    {
-      "nome": "UEFA Europa League",
-      "paese": "International Clubs",
-      "id": null,
-      "attiva": false
+      "id": 8,
+      "apify": "spain-la-liga"
     }
   ],
   "bookmaker": [
     "sisal.it",
-    "eurobet.it",
-    "admiralbet.it",
-    "netbet.it",
-    "bet365.it",
-    "snai.it",
-    "pokerstars.it",
-    "goldbet.it",
-    "pinnacle"
+    "bet365.it"
   ],
   "riferimento": "sisal.it",
-  "bookmaker_precisi": [
-    "pinnacle"
-  ],
-  "cloni": {
-    "snai.it": "sisal.it",
-    "pokerstars.it": "sisal.it",
-    "lottomatica.it": "goldbet.it",
-    "betflag.it": "goldbet.it",
-    "planetwin365.it": "goldbet.it"
-  },
+  "bookmaker_precisi": [],
+  "cloni": {},
   "mercati": [
     "tiri",
     "tiri_in_porta",
@@ -79,13 +52,10 @@
   "pausa_tra_richieste_secondi": 1.0,
   "quota_massima": 10,
   "minimo_bookmaker": 3,
-  "finestra_ore": 56,
+  "finestra_ore": 72,
   "limite_richieste_mese": 240,
-  "aggiorna_quote_entro_ore": 12,
-  "quote_da_verificare": [
-    "bet365.it"
-  ],
-  "ore_max_da_verificare": 72,
-  "apify_campionato": "italy-serie-a",
-  "limite_spesa_apify_usd": 4.0
+  "limite_spesa_apify_usd": 4.5,
+  "bet365_prima_lettura_ore": 24,
+  "bet365_seconda_lettura_ore": 3,
+  "giri_al_giorno": 6
 }

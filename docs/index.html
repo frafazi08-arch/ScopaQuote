@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ScopaQuote · tiri e falli</title>
+<title>ScopaQuote · bet365 vs Sisal</title>
 <style>
   :root{
     --bg:#0f1216; --pannello:#171b21; --riga:#1d222a; --bordo:#2a313b;
@@ -76,17 +76,16 @@
 </head>
 <body>
 <header>
-  <h1>Scopa<span>Quote</span> <small style="color:var(--tenue);font-weight:400;font-size:13px">· tiri e falli giocatori</small></h1>
+  <h1>Scopa<span>Quote</span> <small style="color:var(--tenue);font-weight:400;font-size:13px">· bet365 vs Sisal, tiri e falli</small></h1>
   <div class="stato" id="stato">Caricamento…</div>
 </header>
 <div id="banner"></div>
 <main>
   <div class="schede">
-    <button class="scheda attiva" data-s="sis">Sopra Sisal <span class="n" id="n-sis">0</span></button>
-    <button class="scheda" data-s="opp">Quote fuori mercato <span class="n" id="n-opp">0</span></button>
-    <button class="scheda" data-s="b365">Controlla su bet365</button>
-    <button class="scheda" data-s="arb">Arbitraggi <span class="n" id="n-arb">0</span></button>
-    <button class="scheda" data-s="cop">Copertura bookmaker</button>
+    <button class="scheda attiva" data-s="sis">bet365 sopra Sisal <span class="n" id="n-sis">0</span></button>
+    <button class="scheda" data-s="b365">Controlla a mano</button>
+    <button class="scheda" data-s="part">Partite</button>
+    <span id="n-opp" hidden></span><span id="n-arb" hidden></span>
   </div>
 
   <section id="s-sis">
@@ -97,13 +96,14 @@
       <span class="chip" data-m3="falli_commessi">Falli commessi</span>
       <span class="sep"></span>
       <select id="s-partita"><option value="">Tutte le partite</option></select>
-      <select id="s-book"><option value="">Tutti i siti</option></select>
+      <select id="s-comp"><option value="">Tutte le competizioni</option></select>
+      <select id="s-book" hidden><option value="">Tutti i siti</option></select>
       <input type="search" id="s-cerca" placeholder="Cerca giocatore">
       <label class="toggle"><input type="checkbox" id="s-over" checked> Solo "almeno" (over)</label>
       <label class="toggle">Minimo <input type="number" id="s-min" value="10" min="0" step="5" style="width:58px;background:var(--riga);color:var(--testo);border:1px solid var(--bordo);border-radius:6px;padding:4px 6px"> % sopra Sisal</label>
     </div>
     <div id="tab-sis"></div>
-    <div class="legenda"><b>Come funziona</b>: Sisal è il riferimento. Qui compaiono le scommesse in cui un altro sito paga <b>più di Sisal</b>, ordinate dalla differenza più grande. <b>Quota giusta</b> (se disponibile) dice se la quota alta è davvero un affare o se è Sisal a essere bassa. Prima di giocare controlla sempre che il mercato sia identico.</div>
+    <div class="legenda"><b>Come funziona</b>: Sisal è il riferimento. Qui compaiono le scommesse in cui <b>bet365 paga più di Sisal</b>, ordinate dalla differenza più grande. Competizioni: Serie A, Coppa Italia, Champions League, Europa League, Premier League, LaLiga. <b>Quota giusta</b> (se disponibile) dice se la quota alta è davvero un affare o se è Sisal a essere bassa. Prima di giocare controlla sempre che il mercato sia identico.</div>
   </section>
 
   <section id="s-opp" hidden>
@@ -142,6 +142,11 @@
     </div>
     <div class="legenda" style="margin:0 2px 10px">Apri bet365 sulla partita, guarda la quota e scrivila nella casella: il sito ti dice di quanto è <b>sopra o sotto Sisal</b> (e il valore, se c'è la quota giusta). Le quote che scrivi restano salvate su questo dispositivo.</div>
     <div id="tab-b365"></div>
+  </section>
+
+  <section id="s-part" hidden>
+    <div id="tab-part"></div>
+    <div class="legenda">Sisal viene letto a ogni aggiornamento (alle 7, 10, 13, 16, 19 e 22). bet365 viene letto quando mancano meno di 24 ore alla partita, e di nuovo nelle ultime 3 ore se il credito del mese lo permette. La Coppa Italia non ha bet365 automatico: usa <b>Controlla a mano</b>.</div>
   </section>
 
   <section id="s-arb" hidden>
@@ -190,12 +195,12 @@ function disegnaStato(){
   const d = st.dati, s = d.stato || {};
   const fa = d.aggiornato ? Math.max(0, Math.round((Date.now() - new Date(d.aggiornato_utc || d.aggiornato))/60000)) : null;
   const intervallo = d.prossimo_tra_minuti || 15;
-  let prossimo = "ogni 3 ore";
+  let prossimo = "7·10·13·16·19·22";
   if (fa!=null && fa > 60*8) s.errore = s.errore || `Nessun aggiornamento da ${fa} minuti: controlla la scheda Actions su GitHub.`;
   $("#stato").innerHTML = d.aggiornato ? `
     <span>Aggiornato alle <b>${quandoLocale(d.aggiornato_utc || d.aggiornato)}</b>${fa!=null?` (${fa} min fa)`:""}</span>
     <span>Aggiornamenti: <b>${prossimo}</b></span>
-    <span><b>${d.partite_analizzate}</b> partite · <b>${(d.riferimento||[]).length}</b> confronti con Sisal</span>` : "In attesa del primo aggiornamento…";
+    <span><b>${d.partite_analizzate}</b> partite · <b>${d.partite_con_bet365||0}</b> con bet365</span>` : "In attesa del primo aggiornamento…";
   let b = "";
   if (d.demo) b += `<div class="demo">⚠ DATI DI PROVA inventati, solo per vedere come funziona la pagina. Aggiungi la chiave OddsPapi nei "Secrets" del progetto GitHub per vedere le quote vere.</div>`;
   if (s.errore) b += `<div class="errore">Ultimo aggiornamento non riuscito: ${esc(s.errore)}</div>`;
@@ -330,32 +335,50 @@ function tagVerifica(r, book){
   return `<span class="tagver" title="Quota non confermata in tempo reale: controllala sull'app prima di giocare">da verificare${t?" · "+t:""}</span>`;
 }
 
+function disegnaPart(){
+  const P = st.dati.partite || [];
+  if (!P.length){ $("#tab-part").innerHTML = `<div class="vuoto">Nessuna partita delle 6 competizioni nei prossimi 3 giorni.</div>`; return; }
+  const rif = st.dati.riferimento || [];
+  let h = `<table><thead><tr><th>Quando</th><th>Competizione</th><th>Partita</th><th class="num">Quote Sisal</th><th>bet365</th></tr></thead><tbody>`;
+  for (const p of P){
+    const r = rif.filter(x=>x.id.startsWith(p.id+"|"));
+    const letto = r.find(x=>x.bet365_letto)?.bet365_letto;
+    const b = !p.apify ? '<span class="book">non disponibile (usa Controlla a mano)</span>'
+            : letto ? `<span class="su">✓</span> <span class="book">letto ${quando(letto)}</span>` : '<span class="book">arriva nelle 24 ore prima</span>';
+    h += `<tr><td>${quando(p.inizio)}</td><td class="book">${esc(p.competizione)}</td><td>${esc(p.nome)}</td><td class="num">${r.length||'<span class="book">non ancora</span>'}</td><td>${b}</td></tr>`;
+  }
+  $("#tab-part").innerHTML = h + `</tbody></table>`;
+}
+
 // ---------- Sopra Sisal ----------
 const SIS = {mercato:""};
 function disegnaSis(){
   const rif = st.dati.riferimento || [];
   const minimo = parseFloat($("#s-min").value) || 0;
   const ps = $("#s-partita"), pb = $("#s-book"), vp = ps.value, vb = pb.value;
+  const sc = $("#s-comp"), vc = sc.value;
+  const comps = [...new Set(rif.map(r=>r.competizione))].filter(Boolean).sort();
+  sc.innerHTML = `<option value="">Tutte le competizioni</option>` + comps.map(c=>`<option ${c===vc?"selected":""}>${esc(c)}</option>`).join("");
   const partite = [...new Map(rif.map(r=>[r.partita, r.inizio])).entries()].sort((a,b)=>a[1]>b[1]?1:-1);
-  ps.innerHTML = `<option value="">Tutte le partite</option>` + partite.map(([p,i])=>`<option value="${esc(p)}" ${p===vp?"selected":""}>${esc(p)} · ${quando(i)}</option>`).join("");
+  ps.innerHTML = `<option value="">Tutte le partite</option>` + partite.filter(([p])=>!sc.value || rif.some(r=>r.partita===p && r.competizione===sc.value)).map(([p,i])=>`<option value="${esc(p)}" ${p===vp?"selected":""}>${esc(p)} · ${quando(i)}</option>`).join("");
   const books = [...new Set(rif.flatMap(r=>r.sopra.map(x=>x[0])))].sort((a,b)=> (b==="bet365.it")-(a==="bet365.it") || nb(a).localeCompare(nb(b)));
   pb.innerHTML = `<option value="">Tutti i siti</option>` + books.map(b=>`<option value="${b}" ${b===vb?"selected":""}>Solo ${nb(b)}</option>`).join("");
   const q = $("#s-cerca").value.trim().toLowerCase(), soloOver = $("#s-over").checked;
-  const l = rif.map(r=>{
+  const l = rif.filter(r=>!sc.value || r.competizione===sc.value).map(r=>{
+      const x365 = r.sopra.find(s=>s[0]==="bet365.it"); if(!x365) return null;
+      return {...r, miglior_book:"bet365.it", miglior_quota:x365[1], sopra_pct: Math.round((x365[1]/r.quota_rif-1)*1000)/10};
       if (!pb.value) return r;
       const x = r.sopra.find(s=>s[0]===pb.value); if(!x) return null;
       return {...r, miglior_book:x[0], miglior_quota:x[1], sopra_pct: Math.round((x[1]/r.quota_rif-1)*1000)/10};
     }).filter(r => r && r.sopra_pct >= minimo && r.sopra.length && (!SIS.mercato || r.mercato===SIS.mercato)
       && (!ps.value || r.partita===ps.value) && (!soloOver || r.lato==="over") && (!q || r.giocatore.toLowerCase().includes(q)))
     .sort((a,b)=> b.sopra_pct - a.sopra_pct);
-  $("#n-sis").textContent = rif.filter(r=>r.sopra_pct>=10).length;
+  $("#n-sis").textContent = rif.filter(r=>r.sopra.some(x=>x[0]==="bet365.it" && x[1]/r.quota_rif>=1.1)).length;
   const haB365 = rif.some(r=>r.altri.some(x=>x[0]==="bet365.it"));
   const n365 = rif.filter(r=>r.altri.some(x=>x[0]==="bet365.it")).length;
   const nver = rif.filter(r=>r.da_verificare && r.da_verificare["bet365.it"]!==undefined).length;
   const b365ver = n365 && nver / n365 > 0.5;
-  let avviso = !haB365 ? `<div class="legenda" style="margin:0 2px 10px">Per questa partita bet365 non è disponibile: usa la scheda <b>Controlla su bet365</b>.</div>`
-    : b365ver ? `<div class="legenda" style="margin:0 2px 10px">Le quote <b>bet365</b> arrivano dal piano gratuito come <span class="tagver">da verificare</span>: possono essere cambiate. Aprile sull'app bet365 prima di giocare. Per vedere solo bet365 scegli <b>Solo bet365</b> nel menu dei siti.</div>`
-    : `<div class="legenda" style="margin:0 2px 10px"><b>bet365</b> aggiornato in automatico. Per vedere solo bet365 scegli <b>Solo bet365</b> nel menu dei siti. Le poche quote con <span class="tagver">da verificare</span> vanno controllate sull'app.</div>`;
+  let avviso = !haB365 ? `<div class="legenda" style="margin:0 2px 10px">Le quote bet365 vengono lette quando mancano meno di 24 ore alla partita. Nella scheda <b>Partite</b> vedi quando arrivano.</div>` : "";
   if (!l.length){ $("#tab-sis").innerHTML = avviso + `<div class="vuoto">Nessuna quota sopra Sisal con questi filtri.</div>`; return; }
   if (window.innerWidth < 700){
     let c = avviso;
@@ -365,14 +388,14 @@ function disegnaSis(){
         <div class="r1"><span class="gioc">${esc(r.giocatore)}</span><span class="pill ${r.sopra_pct>=25?"v-alto":"v-medio"}">+${r.sopra_pct.toFixed(0)}%</span></div>
         <div>${esc(r.descrizione)} <span class="book">· ${r.lato} ${r.linea}</span></div>
         <div class="r3"><span class="book">Sisal <b style="color:var(--testo)">${r.quota_rif.toFixed(2)}</b></span>
-          <span>→ <span class="quota">${r.miglior_quota.toFixed(2)}</span> <span class="book">${nb(r.miglior_book)}</span>${is365?'<span class="tag365">bet365</span>':""}${tagVerifica(r, r.miglior_book)}</span>
+          <span>→ bet365 <span class="quota">${r.miglior_quota.toFixed(2)}</span>${tagVerifica(r, r.miglior_book)}</span>
           ${r.quota_equa?`<span class="book">giusta ${r.quota_equa}</span>`:""}</div>
         <div class="partita" style="margin-top:4px">${esc(r.partita)} · ${quando(r.inizio)}</div></div>`;
     }
     if (l.length>200) c += `<div class="legenda">Mostrate le prime 200 di ${l.length}.</div>`;
     $("#tab-sis").innerHTML = c; return;
   }
-  let h = avviso + `<table><thead><tr><th>Partita</th><th>Giocatore</th><th>Scommessa</th><th class="num">Sisal</th><th class="num">Quota più alta</th><th class="num">Sopra Sisal</th><th class="num nasc">Quota giusta</th><th class="nasc">Altri siti sopra Sisal</th></tr></thead><tbody>`;
+  let h = avviso + `<table><thead><tr><th>Partita</th><th>Giocatore</th><th>Scommessa</th><th class="num">Sisal</th><th class="num">bet365</th><th class="num">Sopra Sisal</th><th class="num nasc" title="La quota Sisal senza il margine del bookmaker">Quota giusta</th><th class="nasc">bet365 letto</th></tr></thead><tbody>`;
   for (const r of l.slice(0,400)){
     const is365 = r.miglior_book==="bet365.it";
     const giusta = r.quota_equa ? `${r.quota_equa}${r.miglior_quota>=r.quota_equa*1.05?' <span class="su" title="sopra la quota giusta: valore">●</span>':''}` : "—";
@@ -380,10 +403,10 @@ function disegnaSis(){
       <td class="gioc">${esc(r.giocatore)}</td>
       <td>${esc(r.descrizione)}<div class="partita">${esc(r.mercato_nome)} ${r.lato} ${r.linea}</div></td>
       <td class="num"><span class="quota" style="color:var(--tenue)">${r.quota_rif.toFixed(2)}</span></td>
-      <td class="num"><span class="quota">${r.miglior_quota.toFixed(2)}</span><div class="book">${nb(r.miglior_book)}${is365?'<span class="tag365">bet365</span>':""}</div>${tagVerifica(r, r.miglior_book)}</td>
+      <td class="num"><span class="quota">${r.miglior_quota.toFixed(2)}</span>${tagVerifica(r, r.miglior_book)}</td>
       <td class="num"><span class="pill ${r.sopra_pct>=25?"v-alto":"v-medio"}">+${r.sopra_pct.toFixed(0)}%</span></td>
       <td class="num nasc">${giusta}</td>
-      <td class="nasc book">${r.sopra.slice(1,5).map(([b,q])=>`${nb(b)}${(r.da_verificare||{})[b]!==undefined?"*":""} ${q.toFixed(2)}`).join(" · ")}</td></tr>`;
+      <td class="nasc book">${r.bet365_letto?quando(r.bet365_letto):""}</td></tr>`;
   }
   h += `</tbody></table>`;
   if (l.length>400) h += `<div class="legenda">Mostrate le prime 400 di ${l.length}.</div>`;
@@ -392,7 +415,7 @@ function disegnaSis(){
 document.querySelectorAll(".chip[data-m3]").forEach(c=>c.onclick=()=>{
   document.querySelectorAll(".chip[data-m3]").forEach(x=>x.classList.remove("on")); c.classList.add("on");
   SIS.mercato=c.dataset.m3; disegnaSis(); });
-["#s-partita","#s-book","#s-over","#s-min"].forEach(x=>$(x).onchange=disegnaSis);
+["#s-partita","#s-book","#s-comp","#s-over","#s-min"].forEach(x=>$(x).onchange=disegnaSis);
 $("#s-cerca").oninput=disegnaSis; $("#s-min").oninput=disegnaSis;
 
 // ---------- Controlla su bet365 ----------
@@ -452,7 +475,7 @@ $("#tab-b365").addEventListener("input", e=>{
   if (cella) cella.innerHTML = risultatoB365(o, parseFloat(i.value.replace(",",".")));
 });
 
-function disegna(){ if(!st.dati) return; disegnaStato(); riempiSelect(); disegnaSis(); disegnaOpp(); disegnaArb(); disegnaCop(); if (!document.activeElement?.classList?.contains("b365in")) disegnaB365(); }
+function disegna(){ if(!st.dati) return; disegnaStato(); riempiSelect(); disegnaSis(); disegnaPart(); if (!document.activeElement?.classList?.contains("b365in")) disegnaB365(); }
 
 // eventi
 document.querySelectorAll(".filtri .chip[data-m]").forEach(c=>c.onclick=()=>{
@@ -471,7 +494,7 @@ $("#tab-opp").onclick = e => {
 };
 document.querySelectorAll(".scheda").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".scheda").forEach(x=>x.classList.remove("attiva")); b.classList.add("attiva");
-  ["sis","opp","b365","arb","cop"].forEach(s=>$("#s-"+s).hidden = s!==b.dataset.s);
+  ["sis","b365","part","opp","arb","cop"].forEach(s=>{ const e=$("#s-"+s); if(e) e.hidden = s!==b.dataset.s; });
 });
 let _w = window.innerWidth < 700; window.addEventListener("resize",()=>{ const w = window.innerWidth < 700; if (w!==_w){ _w=w; disegnaOpp(); disegnaSis(); } });
 carica(); setInterval(carica, 60000);

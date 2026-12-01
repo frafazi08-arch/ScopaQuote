@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
 docs/dati.json
+docs/bet365.json
 dati/ultimo.json
-
+dati/bet365.json

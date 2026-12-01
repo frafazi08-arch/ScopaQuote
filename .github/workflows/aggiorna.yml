@@ -2,7 +2,7 @@ name: Aggiorna quote
 
 on:
   schedule:
-    - cron: "7 */3 * * *"     # ogni 3 ore (ora italiana: 1, 4, 7, 10, 13, 16, 19, 22 circa)
+    - cron: "7 6,9,12,15,18,21 * * *"   # ora italiana: 7, 10, 13, 16, 19, 22 (6 giri al giorno, piano gratuito)
   workflow_dispatch:          # pulsante "Run workflow" per aggiornare subito
   push:
     branches: [main]          # anche quando modifichi i file
@@ -35,6 +35,7 @@ jobs:
         run: |
           mkdir -p dati
           curl -sf "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/dati.json" -o dati/ultimo.json || rm -f dati/ultimo.json
+          curl -sf "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/bet365.json" -o dati/bet365.json || rm -f dati/bet365.json
 
       - name: Scarica e analizza le quote
         env:

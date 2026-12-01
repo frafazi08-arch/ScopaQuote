@@ -29,6 +29,8 @@ def main():
 
     os.makedirs(os.path.join(QUI, "docs"), exist_ok=True)
     shutil.copyfile(aggiorna.FILE_ULTIMO, os.path.join(QUI, "docs", "dati.json"))
+    if os.path.exists(aggiorna.FILE_BET365):
+        shutil.copyfile(aggiorna.FILE_BET365, os.path.join(QUI, "docs", "bet365.json"))
     print("Sito aggiornato:", risultato["aggiornato"])
 
 

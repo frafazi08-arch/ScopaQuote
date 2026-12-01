@@ -57,5 +57,6 @@
   "credito_apify_usd": 5.0,
   "riserva_apify_usd": 0.4,
   "avviso_rapporto_min": 2.5,
-  "avviso_sisal_max": 8.0
+  "avviso_sisal_max": 8.0,
+  "telegram_chat": "1822766391"
 }

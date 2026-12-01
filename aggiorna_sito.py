@@ -44,7 +44,8 @@ def main():
         try:
             seg = _c.decifra(_leggi(p_segreti), "segreti|" + os.environ["ODDSPAPI_KEY"].strip())
             cfg.setdefault("telegram_token", seg.get("telegram_token", ""))
-            cfg.setdefault("telegram_chat", seg.get("telegram_chat", ""))
+            if not cfg.get("telegram_chat"):
+                cfg["telegram_chat"] = seg.get("telegram_chat", "")
             if not os.environ.get("SITE_PASSWORD", "").strip() and seg.get("site_password"):
                 os.environ["SITE_PASSWORD"] = seg["site_password"]
         except ValueError:

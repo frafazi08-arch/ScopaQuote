@@ -247,7 +247,8 @@ async function carica(){
     try { st.dati = await decifra(grezzi, PWD.valore); }
     catch(e){
       try { localStorage.removeItem("scopa_pwd"); sessionStorage.removeItem("scopa_pwd"); } catch(_) {}
-      PWD.valore = null; return chiediPassword("Password sbagliata (o appena cambiata).");
+      const eraDentro = !!st.dati; st.dati = null;
+      PWD.valore = null; return chiediPassword(eraDentro ? "La password è stata cambiata: inserisci quella nuova." : "Password sbagliata.");
     }
   } else st.dati = grezzi;
   document.body.classList.remove("bloccato");

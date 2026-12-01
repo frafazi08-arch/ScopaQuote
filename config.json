@@ -52,10 +52,10 @@
   "quota_massima": 10,
   "minimo_bookmaker": 3,
   "finestra_ore": 72,
-  "limite_richieste_mese": 230,
+  "limite_richieste_mese": 220,
   "sisal_min_ore": 1.0,
   "credito_apify_usd": 5.0,
   "riserva_apify_usd": 0.4,
-  "avviso_rapporto_min": 2.0,
+  "avviso_rapporto_min": 2.5,
   "avviso_sisal_max": 8.0
 }

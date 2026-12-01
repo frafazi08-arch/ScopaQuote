@@ -75,11 +75,28 @@
   .badge{display:inline-block;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px}
   .b-nuova{background:#3a1d12;color:#ff9a5c}
   .b-corr{background:var(--verde-bg);color:var(--verde)}
+  #login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  body.bloccato #login{display:flex}
+  body.bloccato main, body.bloccato #banner, body.bloccato #stato{visibility:hidden}
+  .box-login{background:var(--pannello);border:1px solid var(--bordo);border-radius:14px;padding:26px 24px;width:100%;max-width:340px}
+  .box-login h2{margin:0 0 6px;font-size:20px}
+  .box-login input[type=password]{width:100%;background:var(--riga);color:var(--testo);border:1px solid var(--bordo);border-radius:8px;padding:11px 12px;font-size:16px;margin:14px 0 10px}
+  .box-login button{width:100%;background:var(--verde);color:#062b1c;border:0;border-radius:8px;padding:11px;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
+  .box-login .err{color:var(--rosso);font-size:13px;min-height:18px;margin-top:8px}
+  .esci{background:none;border:1px solid var(--bordo);color:var(--tenue);border-radius:7px;padding:3px 9px;cursor:pointer;font-size:12px}
   footer{color:#6c7684;font-size:12px;text-align:center;padding:20px}
   @media (max-width:900px){ .nasc{display:none} main,header{padding-left:10px;padding-right:10px} }
 </style>
 </head>
 <body>
+<div id="login"><form class="box-login" id="f-login">
+  <h2>Scopa<span style="color:var(--verde)">Quote</span></h2>
+  <div class="book">Inserisci la password per vedere le quote.</div>
+  <input type="password" id="pwd" placeholder="Password" autocomplete="current-password">
+  <label class="toggle"><input type="checkbox" id="ricorda" checked> Ricordami su questo dispositivo</label>
+  <button type="submit">Entra</button>
+  <div class="err" id="err-login"></div>
+</form></div>
 <header>
   <h1>Scopa<span>Quote</span> <small style="color:var(--tenue);font-weight:400;font-size:13px">· bet365 vs Sisal, tiri e falli</small></h1>
   <div class="stato" id="stato">Caricamento…</div>
@@ -190,11 +207,50 @@ function quandoLocale(iso){ // orari di aggiornamento: già in ora locale
 const segno = v => (v>0?"+":"")+v.toFixed(1)+"%";
 const classeValore = v => v>=5 ? "v-alto" : v>=0 ? "v-medio" : "v-neg";
 
+// ---------- password ----------
+const PWD = { valore: null };
+try { PWD.valore = localStorage.getItem("scopa_pwd") || sessionStorage.getItem("scopa_pwd"); } catch(e) {}
+const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+async function decifra(b, pwd){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pwd), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b64(b.sale), iterations:b.iter, hash:"SHA-256"},
+                                            base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const chiaro = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64(b.iv)}, key, b64(b.dati));
+  const testo = await new Response(new Blob([chiaro]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  return JSON.parse(testo);
+}
+function chiediPassword(msg){
+  document.body.classList.add("bloccato");
+  $("#err-login").textContent = msg || "";
+  setTimeout(()=>$("#pwd").focus(), 50);
+}
+$("#f-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  PWD.valore = $("#pwd").value;
+  try { (($("#ricorda").checked) ? localStorage : sessionStorage).setItem("scopa_pwd", PWD.valore); } catch(e) {}
+  $("#err-login").textContent = "Controllo…";
+  await carica();
+});
+function esci(){
+  try { localStorage.removeItem("scopa_pwd"); sessionStorage.removeItem("scopa_pwd"); } catch(e) {}
+  PWD.valore = null; st.dati = null; $("#pwd").value = ""; chiediPassword("");
+}
+
 async function carica(){
+  let grezzi;
   try{
     const r = await fetch("dati.json?t="+Date.now(),{cache:"no-store"});
-    st.dati = await r.json();
-  }catch(e){ $("#stato").textContent="Dati non ancora disponibili: il primo aggiornamento arriva entro pochi minuti."; return; }
+    grezzi = await r.json();
+  }catch(e){ $("#stato").textContent="Dati non ancora disponibili: riprova tra qualche minuto."; return; }
+  if (grezzi && grezzi.cifrato === 1){
+    if (!PWD.valore) return chiediPassword("");
+    try { st.dati = await decifra(grezzi, PWD.valore); }
+    catch(e){
+      try { localStorage.removeItem("scopa_pwd"); sessionStorage.removeItem("scopa_pwd"); } catch(_) {}
+      PWD.valore = null; return chiediPassword("Password sbagliata (o appena cambiata).");
+    }
+  } else st.dati = grezzi;
+  document.body.classList.remove("bloccato");
   disegna();
 }
 
@@ -206,7 +262,7 @@ function disegnaStato(){
   if (fa!=null && fa > 120) s.errore = s.errore || `Nessun aggiornamento da ${fa} minuti: controlla la scheda Actions su GitHub.`;
   $("#stato").innerHTML = d.aggiornato ? `
     <span>Aggiornato alle <b>${quandoLocale(d.aggiornato_utc || d.aggiornato)}</b>${fa!=null?` (${fa} min fa)`:""}</span>
-    <span>Sisal: <b>${d.sisal_letto?quandoLocale(d.sisal_letto):"—"}</b></span><span>Controllo: <b>ogni 30 min</b></span>${d.avviso?.telegram?'<span>🔔 Telegram attivo</span>':''}
+    <span>Sisal: <b>${d.sisal_letto?quandoLocale(d.sisal_letto):"—"}</b></span><span>Controllo: <b>ogni 30 min</b></span>${d.avviso?.telegram?'<span>🔔 Telegram attivo</span>':''}${PWD.valore?'<button class="esci" onclick="esci()">Esci</button>':''}
     <span><b>${d.partite_analizzate}</b> partite · <b>${d.partite_con_bet365||0}</b> con bet365</span>` : "In attesa del primo aggiornamento…";
   let b = "";
   if (d.demo) b += `<div class="demo">⚠ DATI DI PROVA inventati, solo per vedere come funziona la pagina. Aggiungi la chiave OddsPapi nei "Secrets" del progetto GitHub per vedere le quote vere.</div>`;

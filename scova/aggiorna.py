@@ -322,14 +322,22 @@ def esegui(cfg, log=print):
         else:
             errori.append("Telegram: scrivi /start al tuo bot per ricevere gli avvisi.")
     if tg_token and tg_chat:
+        giorni = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
+
         def riga_partita(p):
             t = _da_iso(p["inizio"]) + dt.timedelta(hours=1)
-            return f"<b>{p['nome']}</b> · {p['competizione']} · {t.strftime('%d/%m %H:%M')}"
+            d = (t.date() - ora_it.date()).days
+            g = "oggi" if d == 0 else "domani" if d == 1 else f"{giorni[t.weekday()]} {t.day}"
+            return f"⚽ <b>{p['nome']}</b> · {g} {t.strftime('%H:%M')}"
+
+        def scommessa(r):
+            return f"{r['giocatore']} {r['descrizione'].replace('Almeno ', '')}"
+
         if not stato.get("telegram_attivo"):
             telegram.invia(tg_token, tg_chat,
-                           f"✅ <b>ScopaQuote collegato!</b>\nTi avviso quando bet365 paga almeno {rapporto_min:g} volte Sisal "
-                           f"(con Sisal fino a {sisal_max:g}) e quando bet365 corregge.\n"
-                           f"Ora ci sono già {len(nuove)} occasioni sul sito: {SITO}")
+                           f"✅ <b>ScopaQuote collegato</b>\n🔥 = bet365 almeno {rapporto_min:g} volte Sisal\n"
+                           f"📉 = bet365 ha abbassato una quota segnalata\n"
+                           f"Occasioni già aperte ora: {len(nuove)} → {SITO}")
             stato["telegram_attivo"] = True
         else:
             per_p = {}
@@ -337,24 +345,19 @@ def esegui(cfg, log=print):
                 per_p.setdefault(r["id"].split("|")[0], []).append(r)
             for fid, lista in per_p.items():
                 lista.sort(key=lambda r: -r["bet365"] / r["quota_rif"])
-                righe_m = [f"🔥 <b>Nuove occasioni</b>\n{riga_partita(partite[fid])}"]
-                for r in lista[:12]:
-                    righe_m.append(f"• {r['giocatore']} – {r['descrizione']}: bet365 <b>{r['bet365']:.2f}</b> · Sisal {r['quota_rif']:.2f} "
-                                   f"(x{r['bet365'] / r['quota_rif']:.1f})")
-                if len(lista) > 12:
-                    righe_m.append(f"…e altre {len(lista) - 12} sul sito")
-                righe_m.append(SITO)
+                righe_m = [riga_partita(partite[fid])]
+                for r in lista[:15]:
+                    righe_m.append(f"🔥 <b>{scommessa(r)}</b>\nbet365 <b>{r['bet365']:.2f}</b> · Sisal {r['quota_rif']:.2f}")
+                if len(lista) > 15:
+                    righe_m.append(f"+{len(lista) - 15} sul sito")
                 telegram.invia(tg_token, tg_chat, "\n".join(righe_m))
             per_p = {}
             for r, n, liv in correzioni:
                 per_p.setdefault(r["id"].split("|")[0], []).append((r, n, liv))
             for fid, lista in per_p.items():
-                righe_m = [f"📉 <b>bet365 ha corretto</b>\n{riga_partita(partite[fid])}"]
-                for r, n, liv in lista[:12]:
-                    righe_m.append(f"• {r['giocatore']} – {r['descrizione']}: {n:.2f} → <b>{r['bet365']:.2f}</b> "
-                                   f"({(r['bet365'] / n - 1) * 100:.0f}%) · Sisal {r['quota_rif']:.2f}"
-                                   + (" ✅ allineata a Sisal" if liv == 2 else ""))
-                righe_m.append("Se l'hai giocata, guarda il cash out sull'app.")
+                righe_m = [riga_partita(partite[fid])]
+                for r, n, liv in lista[:15]:
+                    righe_m.append(f"📉 <b>Calo {scommessa(r)}</b>\nbet365 <s>{n:.2f}</s> → <b>{r['bet365']:.2f}</b> · Sisal {r['quota_rif']:.2f}")
                 telegram.invia(tg_token, tg_chat, "\n".join(righe_m))
     log(f"Avvisi: {len(nuove)} nuove occasioni, {len(correzioni)} correzioni")
     _salva(FILE_STATO, stato)

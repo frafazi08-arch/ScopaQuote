@@ -9,7 +9,7 @@ on:
     paths-ignore: ["**.md"]
 
 permissions:
-  contents: read
+  contents: write   # solo per il "mantenimento" ogni 50 giorni
   pages: write
   id-token: write
 
@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+
       - name: Recupera i dati precedenti (quote salvate, storico, avvisi)
         run: |
           mkdir -p dati
@@ -43,6 +46,7 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: python aggiorna_sito.py
 
       - uses: actions/configure-pages@v5
@@ -60,3 +64,14 @@ jobs:
       - id: deploy
         if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+      - name: Mantenimento (GitHub spegne le esecuzioni automatiche dopo 60 giorni senza modifiche)
+        if: github.event_name == 'schedule'
+        run: |
+          ultimo=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - ultimo )) -gt $(( 50 * 86400 )) ]; then
+            git config user.name "scopaquote-bot"
+            git config user.email "scopaquote-bot@users.noreply.github.com"
+            git commit --allow-empty -m "Mantenimento automatico"
+            git push
+          fi

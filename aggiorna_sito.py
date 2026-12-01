@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Usato da GitHub ogni 15 minuti: aggiorna le quote e scrive docs/dati.json,
-che la pagina del sito legge. Senza chiave genera dati di prova."""
+"""Usato da GitHub ogni 30 minuti: aggiorna le quote e pubblica i file del sito in docs/.
+Se c'è il segreto SITE_PASSWORD, tutti i dati pubblicati sono cifrati con quella password."""
 import json
 import os
-import shutil
 import sys
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -11,33 +10,69 @@ sys.path.insert(0, QUI)
 
 from scova import aggiorna, demo  # noqa: E402
 
+FILE_STATO = {  # file di stato: scaricati dal sito all'inizio, ripubblicati alla fine
+    "stato.json": aggiorna.FILE_STATO,
+    "sisal.json": aggiorna.FILE_SISAL,
+    "bet365.json": aggiorna.FILE_BET365,
+}
+
+
+def _leggi(p):
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _scrivi(p, obj):
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+
 
 def main():
     with open(os.path.join(QUI, "config.json"), encoding="utf-8") as f:
         cfg = json.load(f)
-    chiave = os.environ.get("ODDSPAPI_KEY", "").strip()
-    if chiave:
-        cfg["api_key"] = chiave
-    if os.environ.get("APIFY_TOKEN", "").strip():
-        cfg["apify_token"] = os.environ["APIFY_TOKEN"].strip()
-    if os.environ.get("TELEGRAM_TOKEN", "").strip():
-        cfg["telegram_token"] = os.environ["TELEGRAM_TOKEN"].strip()
-    if os.environ.get("TELEGRAM_CHAT_ID", "").strip():
-        cfg["telegram_chat"] = os.environ["TELEGRAM_CHAT_ID"].strip()
+    for env, chiave in (("ODDSPAPI_KEY", "api_key"), ("APIFY_TOKEN", "apify_token"),
+                        ("TELEGRAM_TOKEN", "telegram_token"), ("TELEGRAM_CHAT_ID", "telegram_chat")):
+        if os.environ.get(env, "").strip():
+            cfg[chiave] = os.environ[env].strip()
+    password = os.environ.get("SITE_PASSWORD", "").strip()          # protegge cio' che si vede sul sito
+    chiave_stato = ("stato|" + os.environ.get("ODDSPAPI_KEY", "").strip()) if password else ""
+    # i file interni (storico, avvisi, cache) usano una chiave fissa: cambiare la password non li azzera
+    if password:
+        from scova import cifra
 
+    # 1) i file di stato scaricati dal sito possono essere cifrati: li decifro
+    for nome, percorso in FILE_STATO.items():
+        obj = _leggi(percorso)
+        if obj is None:
+            continue
+        if isinstance(obj, dict) and obj.get("cifrato") == 1:
+            try:
+                _scrivi(percorso, cifra.decifra(obj, chiave_stato) if password else {})
+            except (ValueError, NameError):
+                print(f"{nome}: impossibile decifrarlo, riparto da zero per questo file.")
+                os.remove(percorso)
+
+    # 2) aggiornamento
     if aggiorna.chiave_valida(cfg):
         risultato = aggiorna.esegui(cfg)
     else:
         print("Nessuna chiave ODDSPAPI_KEY: genero dati di prova.")
         risultato = demo.genera(cfg)
 
-    os.makedirs(os.path.join(QUI, "docs"), exist_ok=True)
-    shutil.copyfile(aggiorna.FILE_ULTIMO, os.path.join(QUI, "docs", "dati.json"))
-    for f, nome in ((aggiorna.FILE_BET365, "bet365.json"), (aggiorna.FILE_SISAL, "sisal.json"),
-                    (aggiorna.FILE_STATO, "stato.json")):
-        if os.path.exists(f):
-            shutil.copyfile(f, os.path.join(QUI, "docs", nome))
-    print("Sito aggiornato:", risultato["aggiornato"])
+    # 3) pubblicazione (cifrata se c'è la password)
+    docs = os.path.join(QUI, "docs")
+    os.makedirs(docs, exist_ok=True)
+    da_pubblicare = {"dati.json": aggiorna.FILE_ULTIMO, **FILE_STATO}
+    for nome, percorso in da_pubblicare.items():
+        obj = _leggi(percorso)
+        if obj is None:
+            continue
+        chiave = password if nome == "dati.json" else chiave_stato
+        _scrivi(os.path.join(docs, nome), cifra.cifra(obj, chiave) if password else obj)
+    print("Sito aggiornato:", risultato["aggiornato"], "(cifrato)" if password else "(non cifrato)")
 
 
 if __name__ == "__main__":

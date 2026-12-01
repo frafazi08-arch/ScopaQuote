@@ -20,6 +20,10 @@ def main():
         cfg["api_key"] = chiave
     if os.environ.get("APIFY_TOKEN", "").strip():
         cfg["apify_token"] = os.environ["APIFY_TOKEN"].strip()
+    if os.environ.get("TELEGRAM_TOKEN", "").strip():
+        cfg["telegram_token"] = os.environ["TELEGRAM_TOKEN"].strip()
+    if os.environ.get("TELEGRAM_CHAT_ID", "").strip():
+        cfg["telegram_chat"] = os.environ["TELEGRAM_CHAT_ID"].strip()
 
     if aggiorna.chiave_valida(cfg):
         risultato = aggiorna.esegui(cfg)
@@ -29,8 +33,10 @@ def main():
 
     os.makedirs(os.path.join(QUI, "docs"), exist_ok=True)
     shutil.copyfile(aggiorna.FILE_ULTIMO, os.path.join(QUI, "docs", "dati.json"))
-    if os.path.exists(aggiorna.FILE_BET365):
-        shutil.copyfile(aggiorna.FILE_BET365, os.path.join(QUI, "docs", "bet365.json"))
+    for f, nome in ((aggiorna.FILE_BET365, "bet365.json"), (aggiorna.FILE_SISAL, "sisal.json"),
+                    (aggiorna.FILE_STATO, "stato.json")):
+        if os.path.exists(f):
+            shutil.copyfile(f, os.path.join(QUI, "docs", nome))
     print("Sito aggiornato:", risultato["aggiornato"])
 
 

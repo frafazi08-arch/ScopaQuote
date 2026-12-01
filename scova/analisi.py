@@ -110,7 +110,7 @@ def stesso_giocatore(a, b):
 def raggruppa_giocatori(nomi):
     """Restituisce {nome_originale: nome_canonico} unendo le varianti."""
     gruppi = []  # liste di nomi
-    for nome in sorted(set(nomi), key=lambda x: -len(nome_leggibile(x))):
+    for nome in sorted(set(nomi), key=lambda x: (-len(nome_leggibile(x)), nome_leggibile(x).lower(), x)):
         for g in gruppi:
             if stesso_giocatore(nome, g[0]):
                 g.append(nome)

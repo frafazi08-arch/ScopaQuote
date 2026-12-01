@@ -4,9 +4,15 @@ Confronta le quote **bet365** con quelle **Sisal** su tiri, tiri in porta e fall
 Competizioni: Serie A, Coppa Italia, Champions League, Europa League, Premier League, LaLiga.
 Sito: https://frafazi08-arch.github.io/ScopaQuote/
 
+## Avvisi su Telegram
+- 🔥 **Nuove occasioni**: quando bet365 paga almeno **2 volte** Sisal (con Sisal fino a 8). Soglie in `config.json`: `avviso_rapporto_min`, `avviso_sisal_max`.
+- 📉 **Correzioni**: quando bet365 abbassa una quota che ti era stata segnalata (−30% o allineata a Sisal).
+- Segreti GitHub: `TELEGRAM_TOKEN` (il token del bot da @BotFather) e, facoltativo, `TELEGRAM_CHAT_ID`. Basta scrivere /start al bot: il programma trova la chat da solo.
+
 ## Come funziona
-- **Sisal** (OddsPapi, piano gratuito): letto a ogni aggiornamento, alle 7, 10, 13, 16, 19 e 22. Una sola richiesta per le 5 competizioni principali; la Coppa Italia si aggiunge solo nei giorni in cui gioca. Il programma tiene una riserva e si ferma da solo a 240 richieste al mese.
-- **bet365** (Apify, $5 gratuiti al mese): letto quando mancano meno di 24 ore alla partita, e di nuovo nelle ultime 3 ore se il credito del mese lo permette. Si ferma da solo a $4,50. La Coppa Italia non è nell'elenco di Apify: il programma la trova cercando i nomi delle squadre.
+- Il programma gira **ogni 30 minuti** su GitHub.
+- **Sisal** (OddsPapi, piano gratuito): riletto circa ogni 1-2 ore di giorno, distribuendo le richieste sul mese (max 230). Una richiesta copre 5 competizioni; la Coppa Italia si aggiunge nei giorni in cui gioca.
+- **bet365** (Apify, $5 gratuiti per ciclo di 30 giorni): ogni partita viene letta appena Sisal pubblica tiri e falli, poi riletta ogni 1,5-3 ore se ha occasioni (per beccare le correzioni), più di rado se no. La spesa segue il credito reale di Apify e si ferma prima dei $5. La Coppa Italia non è nell'elenco di Apify: il programma la trova cercando i nomi delle squadre.
 - Segreti su GitHub (Settings → Secrets and variables → Actions): `ODDSPAPI_KEY` e `APIFY_TOKEN`.
 
 ## Schede

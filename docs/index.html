@@ -70,6 +70,11 @@
   tr.b365 td{background:rgba(90,169,255,.07)}
   .tagver{background:var(--giallo-bg);color:var(--giallo);border-radius:5px;padding:1px 6px;font-size:11px;font-weight:600;margin-left:4px;white-space:nowrap}
   .tag365{background:#173452;color:var(--blu);border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px}
+  .storia{font-size:11.5px;color:var(--tenue);white-space:nowrap}
+  .storia .giu{color:var(--verde);font-weight:700}
+  .badge{display:inline-block;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px}
+  .b-nuova{background:#3a1d12;color:#ff9a5c}
+  .b-corr{background:var(--verde-bg);color:var(--verde)}
   footer{color:#6c7684;font-size:12px;text-align:center;padding:20px}
   @media (max-width:900px){ .nasc{display:none} main,header{padding-left:10px;padding-right:10px} }
 </style>
@@ -99,11 +104,13 @@
       <select id="s-comp"><option value="">Tutte le competizioni</option></select>
       <select id="s-book" hidden><option value="">Tutti i siti</option></select>
       <input type="search" id="s-cerca" placeholder="Cerca giocatore">
-      <label class="toggle"><input type="checkbox" id="s-over" checked> Solo "almeno" (over)</label>
+      <label class="toggle"><input type="checkbox" id="s-over" checked hidden></label>
+      <label class="toggle"><input type="checkbox" id="s-occ"> Solo occasioni da avviso</label>
+      <label class="toggle"><input type="checkbox" id="s-corr"> Solo corrette</label>
       <label class="toggle">Minimo <input type="number" id="s-min" value="10" min="0" step="5" style="width:58px;background:var(--riga);color:var(--testo);border:1px solid var(--bordo);border-radius:6px;padding:4px 6px"> % sopra Sisal</label>
     </div>
     <div id="tab-sis"></div>
-    <div class="legenda"><b>Come funziona</b>: Sisal è il riferimento. Qui compaiono le scommesse in cui <b>bet365 paga più di Sisal</b>, ordinate dalla differenza più grande. Competizioni: Serie A, Coppa Italia, Champions League, Europa League, Premier League, LaLiga. <b>Quota giusta</b> (se disponibile) dice se la quota alta è davvero un affare o se è Sisal a essere bassa. Prima di giocare controlla sempre che il mercato sia identico.</div>
+    <div class="legenda"><b>era X</b> = la prima quota bet365 vista: se è scesa, bet365 ha corretto (badge <span class="badge b-corr">corretta</span>). <span class="badge b-nuova">nuova</span> = vista nelle ultime 3 ore. <b>Solo occasioni da avviso</b> = bet365 almeno il doppio di Sisal, con Sisal fino a 8: sono quelle che ti arrivano su Telegram.<br><b>Come funziona</b>: Sisal è il riferimento. Qui compaiono le scommesse in cui <b>bet365 paga più di Sisal</b>, ordinate dalla differenza più grande. Competizioni: Serie A, Coppa Italia, Champions League, Europa League, Premier League, LaLiga. <b>Quota giusta</b> (se disponibile) dice se la quota alta è davvero un affare o se è Sisal a essere bassa. Prima di giocare controlla sempre che il mercato sia identico.</div>
   </section>
 
   <section id="s-opp" hidden>
@@ -146,7 +153,7 @@
 
   <section id="s-part" hidden>
     <div id="tab-part"></div>
-    <div class="legenda">Sisal viene letto a ogni aggiornamento (alle 7, 10, 13, 16, 19 e 22). bet365 viene letto quando mancano meno di 24 ore alla partita, e di nuovo nelle ultime 3 ore se il credito del mese lo permette.</div>
+    <div class="legenda">Il sito controlla ogni 30 minuti. Sisal viene riletto circa ogni 1-2 ore di giorno, per restare nelle 250 richieste gratuite. bet365 viene letto appena Sisal pubblica tiri e falli di una partita, poi riletto ogni 1,5-3 ore se ci sono occasioni (per cogliere le correzioni) e più di rado se non ce ne sono, regolandosi sul credito Apify rimasto.</div>
   </section>
 
   <section id="s-arb" hidden>
@@ -196,10 +203,10 @@ function disegnaStato(){
   const fa = d.aggiornato ? Math.max(0, Math.round((Date.now() - new Date(d.aggiornato_utc || d.aggiornato))/60000)) : null;
   const intervallo = d.prossimo_tra_minuti || 15;
   let prossimo = "7·10·13·16·19·22";
-  if (fa!=null && fa > 60*8) s.errore = s.errore || `Nessun aggiornamento da ${fa} minuti: controlla la scheda Actions su GitHub.`;
+  if (fa!=null && fa > 120) s.errore = s.errore || `Nessun aggiornamento da ${fa} minuti: controlla la scheda Actions su GitHub.`;
   $("#stato").innerHTML = d.aggiornato ? `
     <span>Aggiornato alle <b>${quandoLocale(d.aggiornato_utc || d.aggiornato)}</b>${fa!=null?` (${fa} min fa)`:""}</span>
-    <span>Aggiornamenti: <b>${prossimo}</b></span>
+    <span>Sisal: <b>${d.sisal_letto?quandoLocale(d.sisal_letto):"—"}</b></span><span>Controllo: <b>ogni 30 min</b></span>${d.avviso?.telegram?'<span>🔔 Telegram attivo</span>':''}
     <span><b>${d.partite_analizzate}</b> partite · <b>${d.partite_con_bet365||0}</b> con bet365</span>` : "In attesa del primo aggiornamento…";
   let b = "";
   if (d.demo) b += `<div class="demo">⚠ DATI DI PROVA inventati, solo per vedere come funziona la pagina. Aggiungi la chiave OddsPapi nei "Secrets" del progetto GitHub per vedere le quote vere.</div>`;
@@ -339,15 +346,31 @@ function disegnaPart(){
   const P = st.dati.partite || [];
   if (!P.length){ $("#tab-part").innerHTML = `<div class="vuoto">Nessuna partita delle 6 competizioni nei prossimi 3 giorni.</div>`; return; }
   const rif = st.dati.riferimento || [];
-  let h = `<table><thead><tr><th>Quando</th><th>Competizione</th><th>Partita</th><th class="num">Quote Sisal</th><th>bet365</th></tr></thead><tbody>`;
+  let h = `<table><thead><tr><th>Quando</th><th>Competizione</th><th>Partita</th><th>Sisal tiri/falli</th><th>bet365</th><th class="num">Occasioni</th></tr></thead><tbody>`;
   for (const p of P){
-    const r = rif.filter(x=>x.id.startsWith(p.id+"|"));
-    const letto = r.find(x=>x.bet365_letto)?.bet365_letto;
+    const r = rif.filter(x=>x.id.startsWith(p.id+"|") && x.bet365);
+    const occ = r.filter(x=>x.bet365/x.quota_rif >= (st.dati.avviso?.rapporto_min||2) && x.quota_rif <= (st.dati.avviso?.sisal_max||8)).length;
+    const sis = p.sisal ? '<span class="su">✓</span>' : '<span class="book">non ancora</span>';
     const b = !p.apify ? '<span class="book">non disponibile</span>'
-            : letto ? `<span class="su">✓</span> <span class="book">letto ${quando(letto)}</span>` : '<span class="book">arriva nelle 24 ore prima</span>';
-    h += `<tr><td>${quando(p.inizio)}</td><td class="book">${esc(p.competizione)}</td><td>${esc(p.nome)}</td><td class="num">${r.length||'<span class="book">non ancora</span>'}</td><td>${b}</td></tr>`;
+            : p.bet365_letto ? `<span class="su">✓</span> <span class="book">letto ${quando(p.bet365_letto)}</span>`
+            : p.sisal ? '<span class="book">al prossimo controllo</span>' : '<span class="book">quando esce Sisal</span>';
+    h += `<tr><td>${quando(p.inizio)}</td><td class="book">${esc(p.competizione)}</td><td>${esc(p.nome)}</td><td>${sis}</td><td>${b}</td><td class="num">${occ?`<span class="pill v-alto">${occ}</span>`:'<span class="book">—</span>'}</td></tr>`;
   }
   $("#tab-part").innerHTML = h + `</tbody></table>`;
+}
+
+function storiaB365(r){
+  if (!r.b365_prima) return "";
+  const ora = r.miglior_quota, prima = r.b365_prima;
+  const nuova = r.b365_vista && (Date.now() - new Date(r.b365_vista)) < 3*3600e3;
+  let h = "";
+  if (Math.abs(ora - prima) >= 0.01){
+    const pct = (ora/prima-1)*100;
+    h += `<div class="storia">era ${prima.toFixed(2)} <span class="${pct<0?"giu":""}">${pct>0?"+":""}${pct.toFixed(0)}%</span></div>`;
+  }
+  if (r.b365_notifica && ora <= r.b365_notifica*0.7) h += `<span class="badge b-corr">corretta</span>`;
+  else if (nuova) h += `<span class="badge b-nuova">nuova</span>`;
+  return h;
 }
 
 // ---------- Sopra Sisal ----------
@@ -365,15 +388,17 @@ function disegnaSis(){
   pb.innerHTML = `<option value="">Tutti i siti</option>` + books.map(b=>`<option value="${b}" ${b===vb?"selected":""}>Solo ${nb(b)}</option>`).join("");
   const q = $("#s-cerca").value.trim().toLowerCase(), soloOver = $("#s-over").checked;
   const l = rif.filter(r=>!sc.value || r.competizione===sc.value).map(r=>{
-      const x365 = r.sopra.find(s=>s[0]==="bet365.it"); if(!x365) return null;
+      const x365 = r.sopra.find(s=>s[0]==="bet365.it") || (r.bet365 && r.b365_notifica ? ["bet365.it", r.bet365] : null); if(!x365) return null;
       return {...r, miglior_book:"bet365.it", miglior_quota:x365[1], sopra_pct: Math.round((x365[1]/r.quota_rif-1)*1000)/10};
       if (!pb.value) return r;
       const x = r.sopra.find(s=>s[0]===pb.value); if(!x) return null;
       return {...r, miglior_book:x[0], miglior_quota:x[1], sopra_pct: Math.round((x[1]/r.quota_rif-1)*1000)/10};
-    }).filter(r => r && r.sopra_pct >= minimo && r.sopra.length && (!SIS.mercato || r.mercato===SIS.mercato)
+    }).filter(r => r && (!$("#s-occ").checked || (r.miglior_quota/r.quota_rif >= (st.dati.avviso?.rapporto_min||2) && r.quota_rif <= (st.dati.avviso?.sisal_max||8)))
+      && (!$("#s-corr").checked || (r.b365_notifica && r.miglior_quota <= r.b365_notifica*0.7))
+      && ($("#s-corr").checked || r.sopra_pct >= minimo) && r.sopra.length && (!SIS.mercato || r.mercato===SIS.mercato)
       && (!ps.value || r.partita===ps.value) && (!soloOver || r.lato==="over") && (!q || r.giocatore.toLowerCase().includes(q)))
     .sort((a,b)=> b.sopra_pct - a.sopra_pct);
-  $("#n-sis").textContent = rif.filter(r=>r.sopra.some(x=>x[0]==="bet365.it" && x[1]/r.quota_rif>=1.1)).length;
+  $("#n-sis").textContent = rif.filter(r=>r.bet365 && r.bet365/r.quota_rif >= (st.dati.avviso?.rapporto_min||2) && r.quota_rif <= (st.dati.avviso?.sisal_max||8)).length + " occasioni";
   const haB365 = rif.some(r=>r.altri.some(x=>x[0]==="bet365.it"));
   const n365 = rif.filter(r=>r.altri.some(x=>x[0]==="bet365.it")).length;
   const nver = rif.filter(r=>r.da_verificare && r.da_verificare["bet365.it"]!==undefined).length;
@@ -388,7 +413,7 @@ function disegnaSis(){
         <div class="r1"><span class="gioc">${esc(r.giocatore)}</span><span class="pill ${r.sopra_pct>=25?"v-alto":"v-medio"}">+${r.sopra_pct.toFixed(0)}%</span></div>
         <div>${esc(r.descrizione)} <span class="book">· ${r.lato} ${r.linea}</span></div>
         <div class="r3"><span class="book">Sisal <b style="color:var(--testo)">${r.quota_rif.toFixed(2)}</b></span>
-          <span>→ bet365 <span class="quota">${r.miglior_quota.toFixed(2)}</span>${tagVerifica(r, r.miglior_book)}</span>
+          <span>→ bet365 <span class="quota">${r.miglior_quota.toFixed(2)}</span> ${storiaB365(r)}</span>
           ${r.quota_equa?`<span class="book">giusta ${r.quota_equa}</span>`:""}</div>
         <div class="partita" style="margin-top:4px">${esc(r.partita)} · ${quando(r.inizio)}</div></div>`;
     }
@@ -403,7 +428,7 @@ function disegnaSis(){
       <td class="gioc">${esc(r.giocatore)}</td>
       <td>${esc(r.descrizione)}<div class="partita">${esc(r.mercato_nome)} ${r.lato} ${r.linea}</div></td>
       <td class="num"><span class="quota" style="color:var(--tenue)">${r.quota_rif.toFixed(2)}</span></td>
-      <td class="num"><span class="quota">${r.miglior_quota.toFixed(2)}</span>${tagVerifica(r, r.miglior_book)}</td>
+      <td class="num"><span class="quota">${r.miglior_quota.toFixed(2)}</span>${storiaB365(r)}</td>
       <td class="num"><span class="pill ${r.sopra_pct>=25?"v-alto":"v-medio"}">+${r.sopra_pct.toFixed(0)}%</span></td>
       <td class="num nasc">${giusta}</td>
       <td class="nasc book">${r.bet365_letto?quando(r.bet365_letto):""}</td></tr>`;
@@ -415,7 +440,7 @@ function disegnaSis(){
 document.querySelectorAll(".chip[data-m3]").forEach(c=>c.onclick=()=>{
   document.querySelectorAll(".chip[data-m3]").forEach(x=>x.classList.remove("on")); c.classList.add("on");
   SIS.mercato=c.dataset.m3; disegnaSis(); });
-["#s-partita","#s-book","#s-comp","#s-over","#s-min"].forEach(x=>$(x).onchange=disegnaSis);
+["#s-partita","#s-book","#s-comp","#s-over","#s-min","#s-occ","#s-corr"].forEach(x=>$(x).onchange=disegnaSis);
 $("#s-cerca").oninput=disegnaSis; $("#s-min").oninput=disegnaSis;
 
 // ---------- Controlla su bet365 ----------

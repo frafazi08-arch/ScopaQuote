@@ -55,6 +55,20 @@ def _token_squadra(nome):
     return {t for t in s.split() if t not in GENERICI and len(t) > 1}
 
 
+def uso_credito(token):
+    """Credito Apify realmente usato nel ciclo attuale (chiamata gratuita).
+    Restituisce (usato_usd, inizio_ciclo, fine_ciclo) oppure None."""
+    url = "https://api.apify.com/v2/users/me/usage/monthly?" + urllib.parse.urlencode({"token": token})
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r:
+            d = json.loads(r.read().decode("utf-8"))["data"]
+        c = d.get("usageCycle") or {}
+        return (float(d.get("totalUsageCreditsUsdAfterVolumeDiscount") or 0.0),
+                c.get("startAt"), c.get("endAt"))
+    except (urllib.error.URLError, ValueError, KeyError):
+        return None
+
+
 def elenco_partite(token, slug="italy-serie-a"):
     d = _get(f"competition/{slug}", token)
     return d.get("matches") or []

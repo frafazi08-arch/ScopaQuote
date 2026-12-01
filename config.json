@@ -1,6 +1,5 @@
 {
   "api_key": "INCOLLA_QUI_LA_TUA_CHIAVE_ODDSPAPI",
-  "intervallo_minuti": 180,
   "porta_web": 8765,
   "competizioni": [
     {
@@ -53,9 +52,10 @@
   "quota_massima": 10,
   "minimo_bookmaker": 3,
   "finestra_ore": 72,
-  "limite_richieste_mese": 240,
-  "limite_spesa_apify_usd": 4.5,
-  "bet365_prima_lettura_ore": 24,
-  "bet365_seconda_lettura_ore": 3,
-  "giri_al_giorno": 6
+  "limite_richieste_mese": 230,
+  "sisal_min_ore": 1.0,
+  "credito_apify_usd": 5.0,
+  "riserva_apify_usd": 0.4,
+  "avviso_rapporto_min": 2.0,
+  "avviso_sisal_max": 8.0
 }

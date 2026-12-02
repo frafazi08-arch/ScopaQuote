@@ -1,11 +1,14 @@
 name: Aggiorna quote
 
+# GitHub fa partire le esecuzioni programmate in ritardo (anche di ore) quando è carico.
+# Per questo ogni esecuzione resta accesa ~5 ore e aggiorna il sito ogni ~30 minuti da sola;
+# la successiva aspetta in coda e parte appena finisce questa.
 on:
   schedule:
-    - cron: "*/30 * * * *"   # ogni 30 minuti; le letture vere sono regolate per restare nei piani gratuiti
-  workflow_dispatch:          # pulsante "Run workflow" per aggiornare subito
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
   push:
-    branches: [main]          # anche quando modifichi i file
+    branches: [main]
     paths-ignore: ["**.md"]
 
 permissions:
@@ -18,28 +21,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  aggiorna:
+  giro01:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     environment:
       name: github-pages
-      url: ${{ steps.deploy1.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Installa la libreria per la password
         run: pip install --quiet cryptography
-
-      - name: Recupera i dati precedenti (quote salvate, storico, avvisi)
+      - name: Recupera i dati precedenti
         run: |
           mkdir -p dati
           S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          for f in stato sisal bet365; do curl -sf "$S/$f.json" -o "dati/$f.json" || rm -f "dati/$f.json"; done
-
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
       - name: Scarica e analizza le quote
         env:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
@@ -48,25 +46,457 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: python aggiorna_sito.py
-
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+          name: sito-giro01
+          retention-days: 1
       - id: deploy1
         uses: actions/deploy-pages@v4
-        continue-on-error: true    # GitHub Pages ogni tanto ha errori temporanei
-
-      - name: Attendi e riprova la pubblicazione
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro01
+      - name: Riprova la pubblicazione
         if: steps.deploy1.outcome == 'failure'
-        run: sleep 90
-
-      - id: deploy
-        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro01
 
+  giro02:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro01
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro02
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro02
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro02
+
+  giro03:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro02
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro03
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro03
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro03
+
+  giro04:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro03
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro04
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro04
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro04
+
+  giro05:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro04
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro05
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro05
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro05
+
+  giro06:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro05
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro06
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro06
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro06
+
+  giro07:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro06
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro07
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro07
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro07
+
+  giro08:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro07
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro08
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro08
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro08
+
+  giro09:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro08
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro09
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro09
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro09
+
+  giro10:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: giro09
+    if: ${{ !cancelled() }}
+    environment:
+      name: github-pages
+    steps:
+      - name: Attendi ~30 minuti dal giro precedente
+        run: sleep 1500
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa la libreria per la password
+        run: pip install --quiet cryptography
+      - name: Recupera i dati precedenti
+        run: |
+          mkdir -p dati
+          S="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in stato sisal bet365; do curl -sf "$S/$f.json?t=$(date +%s)" -o "dati/$f.json" || rm -f "dati/$f.json"; done
+      - name: Scarica e analizza le quote
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python aggiorna_sito.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+          name: sito-giro10
+          retention-days: 1
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: sito-giro10
+      - name: Riprova la pubblicazione
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-giro10
       - name: Mantenimento (GitHub spegne le esecuzioni automatiche dopo 60 giorni senza modifiche)
-        if: github.event_name == 'schedule'
         run: |
           ultimo=$(git log -1 --format=%ct)
           if [ $(( $(date +%s) - ultimo )) -gt $(( 50 * 86400 )) ]; then
